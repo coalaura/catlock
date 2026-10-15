@@ -14,6 +14,10 @@ const (
 	llkhfInjected = 0x00000010
 	csDropShadow  = 0x00020000
 
+	esSystemRequired  = 0x00000001
+	esDisplayRequired = 0x00000002
+	esContinuous      = 0x80000000
+
 	wmDestroy       = 0x0002
 	wmPaint         = 0x000F
 	wmClose         = 0x0010
@@ -208,8 +212,9 @@ var (
 	procSetBkMode        = gdi32.NewProc("SetBkMode")
 	procSetTextColor     = gdi32.NewProc("SetTextColor")
 
-	procGetModuleHandleW = kernel32.NewProc("GetModuleHandleW")
-	procShellExecuteW    = shell32.NewProc("ShellExecuteW")
+	procGetModuleHandleW        = kernel32.NewProc("GetModuleHandleW")
+	procSetThreadExecutionState = kernel32.NewProc("SetThreadExecutionState")
+	procShellExecuteW           = shell32.NewProc("ShellExecuteW")
 
 	procFillRect = user32.NewProc("FillRect")
 

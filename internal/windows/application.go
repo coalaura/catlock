@@ -33,6 +33,14 @@ type Application struct {
 }
 
 func (app *Application) runUI() error {
+	// Run pins this goroutine to its OS thread, so the request and restoration stay on the same thread.
+	previousState, _, _ := procSetThreadExecutionState.Call(esContinuous | esSystemRequired | esDisplayRequired)
+	if previousState == 0 {
+		return win32Error("SetThreadExecutionState", nil)
+	}
+
+	defer procSetThreadExecutionState.Call(previousState | esContinuous)
+
 	app.refreshMetrics()
 
 	instance, _, lastErr := procGetModuleHandleW.Call(0)

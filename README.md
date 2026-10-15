@@ -27,6 +27,8 @@ The native Wayland backend uses the system's `libwayland-client.so.0` and `libxk
 2. Let the paws take over.
 3. Select **Release keyboard** or press `Ctrl + Alt + Shift + F12` when you are ready. Select **Release + log** instead to also open the capture file.
 
+On Windows, CatLock keeps the computer awake and the display on while the keyboard is locked, including in compact mode. Normal idle sleep and display timeouts resume when CatLock releases the keyboard or exits, without changing your power settings. Manually putting the computer to sleep or closing the lid can still take precedence.
+
 Select the **−** button in the upper-right corner to switch to a compact window near the top-left of the screen, showing only the cat logo, key-press counter and **+** button. Select **+** to restore the regular centered window. The keyboard stays locked and key presses continue to be captured in either view; the emergency release shortcut also works in compact mode.
 
 Key presses are saved only on your computer under `%LocalAppData%\CatLock\Captures` on Windows, or `$XDG_CACHE_HOME/CatLock/Captures` (normally `~/.cache/CatLock/Captures`) on Linux. The capture file is only opened when releasing through **Release + log**.
