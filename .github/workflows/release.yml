@@ -42,8 +42,8 @@ jobs:
             --in winres/winres.json \
             --arch "${{ matrix.goarch }}" \
             --out internal/windows/rsrc \
-            --file-version "${{ github.ref_name }}" \
-            --product-version "${{ github.ref_name }}"
+            --file-version "${GITHUB_REF_NAME}" \
+            --product-version "${GITHUB_REF_NAME}"
 
       - name: Build
         id: build
