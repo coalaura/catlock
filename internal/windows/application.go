@@ -2,7 +2,16 @@
 
 package windows
 
-import "unsafe"
+import (
+	"time"
+	"unsafe"
+)
+
+const (
+	topmostTimer    = 1
+	counterTimer    = 2
+	counterInterval = 100 * time.Millisecond
+)
 
 type Application struct {
 	hwnd uintptr
@@ -13,6 +22,10 @@ type Application struct {
 	keyCount          uint64
 	version           string
 	openCaptureOnExit bool
+
+	displayCount     uint64
+	lastCounterPaint time.Time
+	counterPending   bool
 
 	button       Rect
 	logButton    Rect
@@ -112,7 +125,16 @@ func (app *Application) runUI() error {
 	capsState, _, _ := procGetKeyState.Call(vkCapital)
 	app.caps = int16(capsState&0xffff)&1 != 0
 
-	timer, _, lastErr := procSetTimer.Call(hwnd, 1, 1000, 0)
+	timer, _, lastErr := procSetTimer.Call(hwnd, topmostTimer, 1000, 0)
+	if timer == 0 {
+		procDestroyWindow.Call(hwnd)
+
+		return win32Error("SetTimer", lastErr)
+	}
+
+	defer procKillTimer.Call(hwnd, timer)
+
+	timer, _, lastErr = procSetTimer.Call(hwnd, counterTimer, uintptr(counterInterval.Milliseconds()), 0)
 	if timer == 0 {
 		procDestroyWindow.Call(hwnd)
 
@@ -204,7 +226,7 @@ func (app *Application) toggleCompact(hwnd uintptr) {
 	app.logButton = Rect{}
 	app.toggleButton = Rect{}
 
-	procInvalidateRect.Call(hwnd, 0, 0)
+	app.invalidate(hwnd, nil)
 }
 
 func windowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr {
@@ -222,10 +244,6 @@ func windowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr {
 		return 0
 	case wmEraseBkgnd:
 		return 1
-	case wmCapture:
-		procInvalidateRect.Call(hwnd, 0, 0)
-
-		return 0
 	case wmLButtonUp:
 		var cursor Point
 
@@ -269,10 +287,20 @@ func windowProc(hwnd uintptr, message uint32, wParam, lParam uintptr) uintptr {
 			0,
 		)
 
-		procInvalidateRect.Call(hwnd, 0, 0)
+		app.invalidate(hwnd, nil)
 
 		return 0
 	case wmTimer:
+		if wParam == counterTimer {
+			app.invalidateCounter(hwnd)
+
+			return 0
+		}
+
+		if wParam != topmostTimer {
+			break
+		}
+
 		// Reassert the topmost position in case another topmost window appeared.
 		procSetWindowPos.Call(
 			hwnd,

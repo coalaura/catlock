@@ -31,8 +31,7 @@ const (
 	wmLButtonUp     = 0x0202
 	wmApp           = 0x8000
 
-	wmCapture = wmApp + 1
-	wmUnlock  = wmApp + 2
+	wmUnlock = wmApp + 2
 
 	wsPopup        = 0x80000000
 	wsExTopmost    = 0x00000008

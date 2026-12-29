@@ -4,8 +4,45 @@ package windows
 
 import (
 	"strconv"
+	"time"
 	"unsafe"
 )
+
+func (app *Application) counterRect(width int32) Rect {
+	if app.compact {
+		return Rect{left: 60, top: 8, right: width - 44, bottom: 52}
+	}
+
+	return Rect{left: 46, top: 127, right: 214, bottom: 174}
+}
+
+func (app *Application) invalidateCounter(hwnd uintptr) {
+	// A delayed paint can land just before the next timer tick.
+	if app.counterPending || app.keyCount == app.displayCount || time.Since(app.lastCounterPaint) < counterInterval {
+		return
+	}
+
+	counter := app.counterRect(app.windowWidth)
+	app.invalidate(hwnd, &counter)
+}
+
+func (app *Application) invalidate(hwnd uintptr, area *Rect) {
+	// Both counter updates and full layout changes invalidate all the digits.
+	result, _, _ := procInvalidateRect.Call(hwnd, uintptr(unsafe.Pointer(area)), 0)
+	if result != 0 {
+		app.counterPending = true
+	}
+}
+
+func (app *Application) paintCounter(hdc uintptr, counter Rect, foreground uint32) {
+	size := int32(27)
+
+	if app.compact {
+		size = 24
+	}
+
+	drawText(hdc, strconv.FormatUint(app.displayCount, 10), counter, size, 600, foreground, dtVCenter|dtSingleLine|dtNoPrefix)
+}
 
 func (app *Application) paint(hwnd uintptr) {
 	var paint paintStruct
@@ -36,6 +73,27 @@ func (app *Application) paint(hwnd uintptr) {
 
 	width := client.right - client.left
 	height := client.bottom - client.top
+	counter := app.counterRect(width)
+
+	// The paint bounds alone don't guarantee the clip region covers every digit.
+	if app.counterPending {
+		app.displayCount = app.keyCount
+		app.lastCounterPaint = time.Now()
+		app.counterPending = false
+	}
+
+	if paint.paint == counter {
+		color := surface
+
+		if app.compact {
+			color = background
+		}
+
+		fillRect(hdc, counter, color)
+		app.paintCounter(hdc, counter, foreground)
+
+		return
+	}
 
 	// The layered edge and class drop shadow distinguish the frameless window.
 	fillRect(hdc, client, border)
@@ -113,8 +171,7 @@ func (app *Application) paint(hwnd uintptr) {
 
 		fillRect(hdc, Rect{left: app.toggleButton.left + 13, top: app.toggleButton.top + 8, right: app.toggleButton.right - 13, bottom: app.toggleButton.bottom - 8}, foreground)
 
-		metric := Rect{left: 60, top: 8, right: width - 44, bottom: 52}
-		drawText(hdc, strconv.FormatUint(app.keyCount, 10), metric, 24, 600, foreground, dtVCenter|dtSingleLine|dtNoPrefix)
+		app.paintCounter(hdc, counter, foreground)
 
 		return
 	}
@@ -212,22 +269,7 @@ func (app *Application) paint(hwnd uintptr) {
 
 	fillRect(hdc, cardAccent, accent)
 
-	metric := Rect{
-		left:   46,
-		top:    127,
-		right:  214,
-		bottom: 174,
-	}
-
-	drawText(
-		hdc,
-		strconv.FormatUint(app.keyCount, 10),
-		metric,
-		27,
-		600,
-		foreground,
-		dtVCenter|dtSingleLine|dtNoPrefix,
-	)
+	app.paintCounter(hdc, counter, foreground)
 
 	metricLabel := Rect{
 		left:   46,

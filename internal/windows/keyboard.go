@@ -74,8 +74,6 @@ func keyboardProc(code int, wParam, lParam uintptr) uintptr {
 		app.capture.dropped++
 	}
 
-	procPostMessageW.Call(app.hwnd, wmCapture, 0, 0)
-
 	// A non-zero hook result prevents Windows from delivering this event.
 	return 1
 }
